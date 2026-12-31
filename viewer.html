@@ -1,0 +1,1421 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ag0ctlLCQPYaoz/yny6smlrYOM8rpty/Zb7S/EXFb/Q='; style-src 'sha256-gSORgXU6kqllM6FxIQrhLUtxUrnPEJoxxcqURY2hUY4='; base-uri 'none'; object-src 'none'; img-src blob: data:; connect-src 'none'; form-action 'none'; worker-src 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI2D · 材质查看器</title>
+<style>:root{color-scheme:dark;--fg:#ecf0f1;--muted:#a7b5ba;--bg:#101416;--panel:#191f22;--border:#313b40;--ac:#a0e2cb;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg)}
+header,.toprow,.bottom,.row,nav,.signature,.seg{display:flex;align-items:center;gap:10px}
+header{padding:16px clamp(14px,3.7vw,70px);border-bottom:1px solid var(--border);background:#12181b}
+.signature{color:var(--ac);margin-right:auto}
+.signature b{letter-spacing:.02em;font-size:23px;color:var(--fg)}
+.version,.eyebrow{font:600 11px/1.5 Consolas,monospace;letter-spacing:.11em;color:var(--ac)}
+.version{background:#20332e;padding:3px 8px;border-radius:5px}
+.quiet,small,label,summary,footer,.bottom,dt,#info,#locked{color:var(--muted);font-size:13px}
+.status{margin-right:12px}
+button,select,input[type=number]{color:var(--fg);background:#222b2f;border-radius:7px;min-height:36px;border:1px solid #39454b;font:inherit;cursor:pointer;padding:6px 12px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:background-color .15s}
+button:hover:not(:disabled),select:hover{background:#304046}
+button.primary{background:var(--ac);color:#11302b;font-weight:600;border-color:transparent}
+button.primary:hover:not(:disabled){background:#b7eedb}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:30px;max-width:1720px;margin:0 auto;padding:28px clamp(14px,3.7vw,70px) 20px}
+.work{min-width:0}
+.toprow,.row,.bottom{justify-content:space-between}
+.toprow>div:first-child{min-width:0}
+.eyebrow{margin:0 0 4px}
+h1,h2{margin:0;font-weight:600}
+h1{font-size:clamp(21px,2.5vw,30px);letter-spacing:-.015em;overflow-wrap:anywhere}
+h2{font-size:15px;margin-bottom:12px}
+.seg{gap:2px;background:#1b2225;border-radius:8px;padding:3px;border:1px solid var(--border)}
+.seg button,nav button{background:none;border:1px solid transparent;color:var(--muted);min-height:29px;padding:4px 10px}
+.seg button[aria-pressed=true],nav button[aria-pressed=true]{color:var(--ac);background:#21372f;border-color:#335448}
+nav{gap:5px;flex-wrap:wrap;margin:18px 0 12px}
+#stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;overflow:auto;background-color:#0c1013;background-image:radial-gradient(#253035 .9px,transparent 1px);background-size:15px 15px;border-radius:12px;border:1px solid var(--border);height:clamp(370px,64vh,990px)}
+canvas{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;cursor:crosshair;align-self:center;justify-self:center}
+#stage.zoom{display:block;text-align:center}
+.zoom canvas{max-width:none;max-height:none;width:auto;height:auto;image-rendering:pixelated;display:inline-block;vertical-align:top}
+.twice canvas{zoom:2}
+#busy{position:absolute;inset:0;background:#091014de;color:var(--ac);place-items:center;font-size:16px}
+#busy:not([hidden]){display:grid}
+.bottom{flex-wrap:wrap;padding:11px 0;font-family:Consolas,monospace;font-variant-numeric:tabular-nums}
+#info{border-top:1px solid var(--border);padding:12px 0;min-height:44px;overflow-wrap:anywhere}
+#info.err{color:#ffb49c}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{padding:18px;border:1px solid var(--border);border-radius:11px;background:var(--panel)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:0 0 10px}
+dd{text-align:right;margin:0;font-variant-numeric:tabular-nums}
+details[open] summary{color:var(--ac)}
+summary{cursor:pointer}
+pre{font:12px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);margin-bottom:0}
+label{display:block;margin:11px 0 5px}
+select,.block{width:100%;min-width:0}
+.wide{flex:1}
+input[type=color]{width:52px;height:36px;border:1px solid #3b474d;padding:3px;border-radius:6px;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--ac);margin:6px 0 13px}
+input[type=number]{width:90px}
+.row+.row,.block,small{margin-top:9px}
+small{display:block;line-height:1.65}
+footer{text-align:center;margin:4px 12px 24px}
+[hidden]{display:none!important}
+@media(max-width:900px){main{grid-template-columns:1fr;gap:8px}aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.status{display:none}#stage{height:55vh}}
+@media(max-width:580px){.version{display:none}header{gap:6px;padding:12px}.signature{gap:5px}.signature b{font-size:19px}button{padding:6px 9px}.seg button,nav button{padding:5px 7px;font-size:13px}main{padding-top:18px}.toprow{align-items:end}aside{display:flex;align-items:stretch}#stage{height:43vh;min-height:245px}.bottom{font-size:12px}footer{text-align:left}}
+
+
+@media(max-width:580px){nav{gap:2px}nav button{padding:6px 5px;min-height:34px}select{max-width:100%}.toprow>div:first-child{min-width:0}}
+@media(max-width:369px){nav{justify-content:start;gap:4px}nav button{flex:auto}header{padding-inline:8px}.signature svg{width:22px}.signature b{font-size:16px}header button{padding-inline:6px}.bottom{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+  <div class="signature"><svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><path d="M18 3 33 11 18 19 3 11Z" fill="currentColor"/><path d="m3 18 15 8 15-8M3 25l15 8 15-8" stroke="currentColor" stroke-width="2.4"/></svg><b>AI2D</b><span class="version">0.4 PREVIEW</span></div>
+  <span class="quiet status">本地解析 · 离线运行</span>
+  <button id="sample">打开示例</button>
+  <button class="primary" id="pick"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 15V4h6l2 2h8v3M2 16h14l2-7H4Z"/></svg>打开文件</button>
+  <input hidden id="file" type="file" accept=".ai2d">
+</header>
+<main>
+ <section class="work">
+  <div class="toprow"><div><p class="eyebrow" id="kind">AI2D</p><h1 id="name">材质查看器</h1></div><div class="seg" id="scales"><button id="fit" aria-pressed="true">适应</button><button id="actual">1×</button><button id="twice">2×</button></div></div>
+  <nav id="tabs" aria-label="选择通道"></nav>
+  <div id="stage">
+   <canvas id="surface" width="320" height="192" aria-label="离线解码结果"></canvas>
+   <div id="busy" hidden>正在校验与解码…</div>
+  </div>
+  <div class="bottom"><output id="probe">移动指针查看像素</output><span id="timing"></span></div>
+  <div id="info" role="status"></div>
+ </section>
+ <aside>
+  <div class="panel"><h2>文档</h2><dl id="facts"></dl><details><summary>展开校验信息</summary><pre id="hashes"></pre></details></div>
+  <div class="panel" id="lighting" hidden><h2>预览光照</h2><label class="row" for="sun">方位角 <output id="angle"></output></label><input type="range" id="sun" min="0" max="360" value="315"><small id="material-note"></small></div>
+  <div class="panel"><h2>区域编辑</h2>
+   <div id="locked" hidden>文件中没有可编辑的区域。</div>
+   <div id="controls">
+    <label for="target">目标区域</label><select id="target"></select>
+    <label for="op">操作</label>
+    <div class="row"><select id="op"></select><input aria-label="目标颜色" type="color" id="color" value="#3379d4"><input aria-label="目标数值" type="number" id="code" min="0" value="190" hidden></div>
+    <label class="row" for="amount">强度 <output id="percent">65%</output></label>
+    <input type="range" id="amount" value="65" min="1" max="100">
+    <div class="row"><button class="primary wide" id="apply">应用到选区</button><button id="undo">撤销</button></div>
+    <div class="row"><button id="import" class="wide">载入补丁</button><button id="history" class="wide">保存记录</button></div>
+    <input id="edits" type="file" hidden accept=".json">
+    <small id="hint"></small>
+   </div>
+  </div>
+  <div class="panel"><h2>导出 PNG</h2>
+   <select id="channel" aria-label="导出通道"></select>
+   <button id="save" class="block">导出原分辨率</button>
+   <small>16 位高度按原精度保存。合成光照只用于预览。</small>
+  </div>
+ </aside>
+</main>
+<footer>RefMuse · MIT · 将 .ai2d 文件拖入窗口即可检查。本地校验只能发现数据损坏，不能认证作者。</footer>
+<script>(()=>{
+"use strict";
+
+// Cross-host binary primitives.
+const need=(ok,why)=>{if(!ok)throw new Error(why);};
+const uint=(v,a,b)=>Number.isSafeInteger(v)&&!Object.is(v,-0)&&a<=v&&v<=b;
+const text=b=>new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(b);
+const utf=s=>new TextEncoder().encode(s);
+const hex=b=>Array.from(b,v=>v.toString(16).padStart(2,'0')).join('');
+const hash=async b=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',b)));
+function join(...chunks){
+ const out=new Uint8Array(chunks.reduce((n,b)=>n+b.length,0));
+ let pos=0;
+ for(const b of chunks){out.set(b,pos);pos+=b.length;}
+ return out;
+}
+const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const exact=(o,keys)=>object(o)&&Object.keys(o).length===keys.split(' ').length&&Object.keys(o).sort().join(' ')===keys;
+function canonical(v){
+ if(Array.isArray(v))return '['+v.map(canonical).join(',')+']';
+ if(typeof JSON.isRawJSON==='function'&&JSON.isRawJSON(v))return JSON.stringify(v);
+ if(object(v))return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';
+ need(typeof v!=='number'||Number.isFinite(v),'finite numbers only');
+ return JSON.stringify(v);
+}
+function parseEdits(s){
+ need(typeof s==='string'&&s.length<=270000,'edit document limit');
+ const o=JSON.parse(s);
+ need(/^[\x00-\x7F]*$/.test(s)&&(o?.format==='ai2d-edits/0.4'||s.length<=16384),'edit envelope');
+ // Logs and patches have no real-valued fields. Reject duplicate or escaped keys.
+ const count=v=>Array.isArray(v)?v.reduce((n,x)=>n+count(x),0):object(v)?Object.values(v).reduce((n,x)=>n+1+count(x),0):0;
+ const unquoted=s.replace(/"(?:\\.|[^"\\])*"/g,'""');
+ need(!s.includes('\\')&&count(o)===(unquoted.match(/:/g)||[]).length&&!/[.eE+-]/.test(unquoted.replace(/true|false/g,'')),'ambiguous edit document');
+ return o;
+}
+
+
+/* AI2D × AI3D M5P3. Signed integer semantics mirror the mathematical reference.
+ * Strict 2K profile. No WebAssembly, shader compiler, network, or external dependencies.
+ * Returned bytes: little-endian Q8.8 H, planar sRGB, signed-vector XYZ mapped to 0..255, visibility, roughness.
+ */
+const Mosaic=(function(G){
+'use strict';
+const W=2048,N=W*W,M=W-1,F=512,slots=4096,L=8388608;
+const bad=(x,why)=>{if(!x)throw new Error('M5P3 '+why)};
+const le=(b,j)=>b[j]+256*b[j+1];
+const u32=(b,j)=>(b[j]|b[j+1]<<8|b[j+2]<<16|b[j+3]<<24)>>>0;
+const i8=v=>v<<24>>24;
+const signed=(b,j)=>b[j]|b[j+1]<<8|i8(b[j+2])<<16;
+const sat=v=>v<0?0:v>255?255:v;
+const clip=v=>v< -510?-510:v>510?510:v;
+function hex(b){let s='';for(const v of b)s+=v.toString(16).padStart(2,'0');return s}
+function head(p){return directory(p,p.length)}
+// Metadata-only reads may pass exactly 512 bytes and the length from the file handle.
+// A header alone never authenticates the asset. Use open() to verify the full payload.
+function directory(p,size){
+ bad(p instanceof Uint8Array&&(p.length===F||p.length===size)&&Number.isInteger(size)&&size>=F&&size<=4000000&&u32(p,0)===0x3350354d&&le(p,4)===512&&le(p,6)===W,'magic');
+ bad(p[15]>=1&&p[15]<=3&&p[57]<64&&le(p,52)>0&&le(p,52)<=720&&le(p,54)>0&&le(p,54)<=720&&u32(p,60)===size,'extent');
+ bad(!p[367]&&p[474]<=32&&p[475]<=1&&(p[479]===0||p[479]===4),'profile');
+ if(p[479]===4){
+  bad(!p[56]&&!((p[57]|p[58])&46)&&p.subarray(176,208).every((v,i)=>v===p[208+i]),'physical flags');
+  for(const [a,b] of [[106,112],[128,176],[304,400],[465,474]])bad(!p.subarray(a,b).some(Boolean),'physical fields');
+ }
+ if(p[476]===1)bad(!le(p,106)&&!u32(p,108)&&!le(p,477),'profile');
+ else{
+  bad(p[476]===2&&p[477]<=16&&[0,1,2,4].includes(p[478]),'kernel');
+  for(let i=0;i<6;i++)bad(Math.abs(i8(p[106+i]))<=96&&(i%3<p[15]||!p[106+i]),'gain');
+ }
+ if(le(p,58)){
+  bad(p[476]===2&&(p[58]&192)===128&&(p[58]&63)!==0,'predictor');
+  for(let j=0;j<2;j++)bad(!!((p[59]>>(4*j))&15)===!!(p[58]&p[57]&(1<<j)),'index step');
+ }
+ let pos=512,memory=0;
+ const dims=[],sizes=[];
+ for(let i=0;i<7;i++){
+  if(i<6)bad(p[9+i]>=6&&p[9+i]<=10,'size');
+  const n=i===6?u32(p,44):1<<(2*p[9+i]),bl=u32(p,16+4*i);
+  if(p[479]===4&&((46>>i)&1)){bad(!bl&&p[9+i]===6,"physical layout");memory+=n;sizes.push(0);dims.push(64);continue;}
+  bad(n>=1&&n<=1048576&&bl>=528&&bl<=528+2*n&&pos+bl<=size,'plane');
+  memory+=n;pos+=bl;sizes.push(bl);if(i<6)dims.push(1<<p[9+i]);
+ }
+ bad(pos===size&&memory<=3600000,'budget');
+ let bound=0;
+ for(let i=0;i<21;i++)bound+=Math.abs(le(p,64+i*2)<<16>>16);
+ bad(bound<=120000,'horizon');
+ for(let j=462;j<471;j++)bad(Math.abs(i8(p[j]))<=64,'tone');
+ for(let j=0;j<16;j++){
+  const a=p[176+j],b=p[192+j],c=p[208+j],d=p[224+j];
+  if((j&3)<p[15])bad(a+b>0&&a+b<=63&&c+d>0&&c+d<=63&&a*d===b*c,'link');
+  else bad(!(a|b|c|d),'unused');
+  bad(Math.abs(i8(p[256+j]))<=70&&Math.abs(i8(p[272+j]))<=(p[476]===2&&(j&3)<p[15]?96:0)&&Math.abs(i8(p[288+j]))<=28,'surface');
+ }
+ for(let j=0;j<9;j++)bad(Math.abs(signed(p,340+3*j))<=N&&u32(p,304+4*j)<=N*255,'palette');
+ return {asset:p[8],profile:p[476],size,owners:p[15],dims,sizes,memory,source:hex(p.subarray(368,400)),lock:hex(p.subarray(400,432)),sha:hex(p.subarray(480,512))};
+}
+async function digest(bytes){
+ const api=G.crypto;
+ bad(api&&api.subtle,'missing digest service');
+ return hex(new Uint8Array(await api.subtle.digest('SHA-256',bytes)));
+}
+async function verify(b){
+ const h=head(b);
+
+ const q=new Uint8Array(b.length-32);q.set(b.subarray(0,480));q.set(b.subarray(512),480);
+ bad(await digest(q)===h.sha,'digest');return h;
+}
+function unans(b,off,end,x,t,r){
+ let n=0;
+ for(let i=0;i<256;i++){
+  let f=le(b,off+i*2);
+  bad(n+f<=slots,'histogram');
+  for(let j=0;j<f;j++)t[n++]=i|((f-1)<<8)|(j<<20);
+ }
+ bad(n===slots,'total');
+ for(let i=0;i<4;i++){r[i]=u32(b,off+512+4*i);bad(r[i]>=L&&r[i]<2147483648,'state')}
+ let pos=off+528;
+ for(let j=0;j<x.length;j++){
+  const y=r[j&3],v=t[y&4095];
+  x[j]=v&255;
+  let z=(((v>>>8)&4095)+1)*(y>>>12)+(v>>>20);
+  if(z<L){
+   if(pos>=end)throw Error('truncated');
+   z=z*256+b[pos++];
+   if(z<L){
+    if(pos>=end)throw Error('truncated');
+    z=z*256+b[pos++];
+   }
+  }
+  r[j&3]=z;
+ }
+ bad(pos===end&&r[0]===L&&r[1]===L&&r[2]===L&&r[3]===L,'tail');
+}
+function spatial(v,w,j,weighted,step){
+ for(let y=0;y<v.length;y+=w){
+  let l=0,ul=0;
+  for(let i=y;i<y+w;i++){
+   const u=y?v[i-w]:0,ur=y&&i+1<y+w?v[i-w+1]:0;
+   const a=weighted?(j===0?(5*l+4*u-2*ul+ur+4)>>3:(2*l+u+ur+2)>>2):
+    l+u-Math.max(Math.min(l,u),Math.min(Math.max(l,u),ul));
+   l=v[i]=(v[i]+a)&255;ul=u;
+  }
+ }
+ if(step>1)for(let i=0;i<v.length;i++){
+  const z=v[i]*step;if(z>255)throw Error('macro step');v[i]=z;
+ }
+}
+function unpack(p,meta,buffers){
+ let pos=512;
+ const {planes,tab,states,at}=buffers;
+ for(let j=0;j<7;j++){
+  const v=planes[j],next=pos+meta.sizes[j];
+  if(next===pos){v.fill(0);continue;}
+  unans(p,pos,next,v,tab,states);pos=next;
+  if(j<6&&(p[58]>>j&1)){
+   spatial(v,meta.dims[j],j,(p[57]>>j)&1,j<2?(p[59]>>(j*4))&15:0);
+  }else if(j<6&&(p[57]>>j&1)){
+   const d=meta.dims[j];
+   for(let y=0;y<v.length;y+=d){
+    let left=0;
+    for(let i=y;i<y+d;i++){left+=v[i];v[i]=left+(y?v[i-d]:0)}
+   }
+  }
+  if(j===4||j===5)for(let i=0;i<v.length;i++)if(v[i]>127)throw Error('envelope');
+ }
+ const tok=planes[6];let off=0;
+ for(let y=0;y<W;y++){
+  at[y]=off;let prev=-1;
+  for(let x=0;x<W;){
+   if(off>=tok.length)throw Error('truncated labels');
+   let a=tok[off++];
+   if(a&128){if(!tok[off])throw Error('label length');a=(a&127)+(tok[off++]<<7)}
+   if((a&3)>=meta.owners||(a&7)===prev)throw Error('label id');
+   x+=1+(a>>3);if(x>W)throw Error('overflow');prev=a&7;
+  }
+ }
+ at[W]=off;bad(off===tok.length,'extra labels');
+}
+function expand(s,y,row){
+ const b=s.planes[6];let x=0;
+ for(let j=s.at[y];j<s.at[y+1];){
+  let v=b[j++];if(v&128)v=(v&127)+(b[j++]<<7);
+  let n=(v>>3)+1;
+  if(n<=8){for(let i=0;i<n;i++)row[x++]=v&7}
+  else{row.fill(v&7,x,x+n);x+=n}
+ }
+}
+function hor(out,source,offset,d){
+ const step=1<<d,n=W>>d;
+ for(let x=0;x<n;x++){
+  const a=source[offset+x],v=source[offset+((x+1)&(n-1))]-a;
+  let q=step*(2*a+1)+v;
+  for(let j=0;j<step;j++,q+=v*2)out[(x*step+(step>>1)+j)&M]=q>>(d+1);
+ }
+}
+function sharp(out,a,b,c,d,e,f){
+ for(let i=0;i<W;i++)out[i]=sat((4*a[i]-17*b[i]+114*c[i]+35*d[i]-9*e[i]+f[i]+64)>>7);
+}
+function smoothRow(s,j,y,begin){
+ const cy=y>>1,k=(y&1)?1:-1,t=s.zoom[j],v=s.planes[j];
+ const rows=s.ptrs;
+ for(let l=0;l<6;l++){
+  const idx=(cy+(l-2)*k)&1023,r=rows[l]=t[idx&7];
+  if(begin||l===5){
+   let o=idx*1024;
+   for(let x=0;x<1024;x++){
+    const a=v[o+((x-3)&1023)],b=v[o+((x-2)&1023)],c=v[o+((x-1)&1023)],d=v[o+x],e=v[o+((x+1)&1023)],f=v[o+((x+2)&1023)],g=v[o+((x+3)&1023)];
+    r[x*2]=sat((4*f-17*e+114*d+35*c-9*b+a+64)>>7);
+    r[x*2+1]=sat((4*b-17*c+114*d+35*e-9*f+g+64)>>7);
+   }
+  }
+ }
+ sharp(s.row[j],...rows);
+}
+function macroRow(s,p,y,begin=y===0){
+ for(let i=0;i<6;i++){
+  let d=11-p[9+i];
+  if(d===1&&i<2&&p[475]){smoothRow(s,i,y,begin);continue}
+  let step=1<<d,k=(y-(step>>1))&M,sy=k>>d,scale=W>>d,t=2*(k&(step-1))+1;
+  const a=s.lr[i][sy&1],b=s.lr[i][1-(sy&1)],out=s.row[i];
+  if(begin)hor(a,s.planes[i],sy*scale,d);
+  if(t===1||begin)hor(b,s.planes[i],((sy+1)&(scale-1))*scale,d);
+  const q=2*step-t;
+  for(let x=0;x<W;x++)out[x]=(q*a[x]+t*b[x]+step)>>(d+1);
+ }
+}
+
+function noiseRow(t,seed,y,spike){
+ const base=seed+((y&M)<<11);
+ for(let i=0;i<W;i++){
+  let a=base+i;
+  a=Math.imul(a^(a>>>16),0x7feb352d);a=Math.imul(a^(a>>>15),0x846ca68b);a^=a>>>16;
+  let v=a&255;
+  t[4+i]=v+((a>>>8)&255)+((a>>>16)&255)+(a>>>24)-510+((((v>=238?208:0)-15)*spike+16)>>5);
+ }
+ for(let k=0;k<4;k++){t[k]=t[k+W];t[k+W+4]=t[k+4]}
+}
+function orbit(s,p,y,n=W){
+ const a=s.ma,b=s.mb,rr=s.ring;
+ const r0=rr[(y+12)&15],r1=rr[(y+13)&15],r2=rr[(y+14)&15],r3=rr[(y+15)&15],r4=rr[(y+16)&15],r5=rr[(y+17)&15],r6=rr[(y+18)&15],r7=rr[(y+19)&15],r8=rr[(y+20)&15];
+ const a0=i8(p[432]),b0=i8(p[447]);
+ const a1=i8(p[433]),b1=i8(p[448]);
+ const a2=i8(p[434]),b2=i8(p[449]);
+ const a3=i8(p[435]),b3=i8(p[450]);
+ const a4=i8(p[436]),b4=i8(p[451]);
+ const a5=i8(p[437]),b5=i8(p[452]);
+ const a6=i8(p[438]),b6=i8(p[453]);
+ const a7=i8(p[439]),b7=i8(p[454]);
+ const a8=i8(p[440]),b8=i8(p[455]);
+ const a9=i8(p[441]),b9=i8(p[456]);
+ const a10=i8(p[442]),b10=i8(p[457]);
+ const a11=i8(p[443]),b11=i8(p[458]);
+ const a12=i8(p[444]),b12=i8(p[459]);
+ const a13=i8(p[445]),b13=i8(p[460]);
+ const a14=i8(p[446]),b14=i8(p[461]);
+ for(let x=0;x<n;x++){
+  let u=0,v=0,c=0;
+  c=(r4[x+4])|0;u=(u+Math.imul(c,a0))|0;v=(v+Math.imul(c,b0))|0;
+  c=(r4[x+3]+r3[x+4]+r5[x+4]+r4[x+5])|0;u=(u+Math.imul(c,a1))|0;v=(v+Math.imul(c,b1))|0;
+  c=(r3[x+3]+r5[x+3]+r3[x+5]+r5[x+5])|0;u=(u+Math.imul(c,a2))|0;v=(v+Math.imul(c,b2))|0;
+  c=(r4[x+2]+r2[x+4]+r6[x+4]+r4[x+6])|0;u=(u+Math.imul(c,a3))|0;v=(v+Math.imul(c,b3))|0;
+  c=(r3[x+2]+r5[x+2]+r2[x+3]+r6[x+3]+r2[x+5]+r6[x+5]+r3[x+6]+r5[x+6])|0;u=(u+Math.imul(c,a4))|0;v=(v+Math.imul(c,b4))|0;
+  c=(r2[x+2]+r6[x+2]+r2[x+6]+r6[x+6])|0;u=(u+Math.imul(c,a5))|0;v=(v+Math.imul(c,b5))|0;
+  c=(r4[x+1]+r1[x+4]+r7[x+4]+r4[x+7])|0;u=(u+Math.imul(c,a6))|0;v=(v+Math.imul(c,b6))|0;
+  c=(r3[x+1]+r5[x+1]+r1[x+3]+r7[x+3]+r1[x+5]+r7[x+5]+r3[x+7]+r5[x+7])|0;u=(u+Math.imul(c,a7))|0;v=(v+Math.imul(c,b7))|0;
+  c=(r2[x+1]+r6[x+1]+r1[x+2]+r7[x+2]+r1[x+6]+r7[x+6]+r2[x+7]+r6[x+7])|0;u=(u+Math.imul(c,a8))|0;v=(v+Math.imul(c,b8))|0;
+  c=(r1[x+1]+r7[x+1]+r1[x+7]+r7[x+7])|0;u=(u+Math.imul(c,a9))|0;v=(v+Math.imul(c,b9))|0;
+  c=(r4[x+0]+r0[x+4]+r8[x+4]+r4[x+8])|0;u=(u+Math.imul(c,a10))|0;v=(v+Math.imul(c,b10))|0;
+  c=(r3[x+0]+r5[x+0]+r0[x+3]+r8[x+3]+r0[x+5]+r8[x+5]+r3[x+8]+r5[x+8])|0;u=(u+Math.imul(c,a11))|0;v=(v+Math.imul(c,b11))|0;
+  c=(r2[x+0]+r6[x+0]+r0[x+2]+r8[x+2]+r0[x+6]+r8[x+6]+r2[x+8]+r6[x+8])|0;u=(u+Math.imul(c,a12))|0;v=(v+Math.imul(c,b12))|0;
+  c=(r1[x+0]+r7[x+0]+r0[x+1]+r8[x+1]+r0[x+7]+r8[x+7]+r1[x+8]+r7[x+8])|0;u=(u+Math.imul(c,a13))|0;v=(v+Math.imul(c,b13))|0;
+  c=(r0[x+0]+r8[x+0]+r0[x+8]+r8[x+8])|0;u=(u+Math.imul(c,a14))|0;v=(v+Math.imul(c,b14))|0;
+  a[x]=u;b[x]=v;
+ }
+}
+function rgb(v,t,r){return sat(sat(v)+(t>r?1:0)-(t< -r?1:0))}
+function surface(s,p,y){
+ const cur=s.labels[y&3],top=s.labels[(y+3)&3],btm=s.labels[(y+1)&3];
+ const ma=s.ma,mb=s.mb,q=s.params,th=s.threshold,out=s.out,h=s.height;
+ const h0=s.row[0],g0=s.row[1],r0=s.row[2],b0=s.row[3],vh=s.row[4],vg=s.row[5],y0=y*W;
+ for(let x=0;x<W;x++){
+  const t=cur[x],z=t&3,c=t+((((t^cur[(x-1)&M])|(t^cur[(x+1)&M])|(t^top[x])|(t^btm[x]))&3)?8:0);
+  let m=clip((ma[x]+64)>>7),f=clip((mb[x]+64)>>7);
+  m=clip(m+(((Math.abs(m)-44)*q[288+c]+32)>>6));
+  f=clip(f+(((Math.abs(f)-44)*q[462+z]+32)>>6));
+  const base=h0[x],ch=m*q[176+c]+f*q[192+c],cy=m*q[208+c]+f*q[224+c];
+  const v=Math.min(4095,Math.max(0,(base+q[112+c])*16+((ch*vh[x]+128)>>8)));
+  const gm=g0[x]+(((base-128)*q[56]+32)>>6)+q[128+c],gf=(cy*vg[x]+2048)>>12;
+  const g=gm+gf+(((gm-p[471+z])*q[106+z]+128)>>8)+((gf*q[109+z]+128)>>8),lum=sat(g)-p[471+z];
+  const a=(q[465+z]*lum+32)>>6,b=(q[468+z]*lum+32)>>6;
+  const n=y0+x;
+  let r=Math.imul(n^(n>>>11),0x9e3779b1)&(N-1);r^=r>>>11;
+  h[n]=v*16;
+  out[2*N+n]=rgb(g+r0[x]-128+q[144+c]+a,th[z],r);
+  out[3*N+n]=rgb(g,th[3+z],r);
+  out[4*N+n]=rgb(g+b0[x]-128+q[160+c]+b,th[6+z],r);
+  out[9*N+n]=p[478]?c:sat(p[240+c]+(p[476]===2?((v-2048)*q[256+c]+(v-16*(base+q[112+c]))*q[272+c]+512)>>10:(((v>>4)-128)*q[256+c]+32)>>6));
+ }
+}
+function products(s,p){
+ const seed=u32(p,48);
+ for(let y=-4;y<4;y++)noiseRow(s.ring[y&15],seed,y,p[474]);
+ expand(s,M,s.labels[3]);expand(s,0,s.labels[0]);
+ for(let y=0;y<W;y++){
+  noiseRow(s.ring[(y+4)&15],seed,y+4,p[474]);
+  expand(s,(y+1)&M,s.labels[(y+1)&3]);macroRow(s,p,y);orbit(s,p,y);surface(s,p,y);
+ }
+}
+function mx(a,b){let d=(a-b)|0;return (a-(d&(d>>31)))|0}
+function respond(s,p){
+ let z=32512;
+ for(let i=0;i<8192;i++){
+  while((2*z-1)*(2*z-1)*(65536+i*128)>4*8323072*8323072)--z;
+  s.inv[i]=z;
+ }
+ const co=s.co,h=s.height,out=s.out,top=s.av,sx=le(p,52),sy=le(p,54);
+ for(let i=0;i<21;i++)co[i]=le(p,64+2*i)<<16>>16;
+ for(let y=0;y<W;y++){
+  const o=y*W,up=((y-1)&M)*W,dn=((y+1)&M)*W;
+  for(let x=0;x<W;x++){
+   const j=o+x,xm=(x-1)&M,xp=(x+1)&M,w=p[477],rad=p[478];
+   let a0=h[o+xm]-h[o+xp],b0=h[dn+x]-h[up+x];
+   if(w){
+    const ax=h[o+((x-2)&M)]-h[o+((x+2)&M)]+h[up+xm]-h[up+xp]+h[dn+xm]-h[dn+xp]-4*a0;
+    const by=h[((y+2)&M)*W+x]-h[((y-2)&M)*W+x]+h[dn+xm]-h[up+xm]+h[dn+xp]-h[up+xp]-4*b0;
+    a0+=(ax*w+32)>>6;b0+=(by*w+32)>>6;
+   }
+   if(rad){
+    const tag=out[9*N+j],q=s.params;
+    const avg=(h[o+((x-rad)&M)]+h[o+((x+rad)&M)]+h[((y-rad)&M)*W+x]+h[((y+rad)&M)*W+x])>>2;
+    out[9*N+j]=sat(p[240+tag]+(((h[j]-32768)*q[256+tag]+(h[j]-avg)*q[272+tag]+8192)>>14));
+   }
+   const dx=(a0*sx+32768)>>16;
+   const dy=(b0*sy+32768)>>16;
+   const iz=s.inv[(dx*dx+dy*dy+64)>>7];
+   out[5*N+j]=128+((dx*iz)>>16);out[6*N+j]=128+((dy*iz)>>16);out[7*N+j]=128+(iz>>8);
+   const v=h[j]>>4;
+   top[x]=8192+4096*co[0]+v*co[1]+((v*v)>>12)*co[2];
+  }
+  for(let r=0;r<6;r++){
+   let step=1<<r,u=((y-step)&M)*W,d=((y+step)&M)*W;
+   const k=co[3+3*r],ka=co[4+3*r],kb=co[5+3*r];
+   for(let x=0;x<W;x++){
+    const v=h[o+x]>>4;
+    const a=(h[u+x]>>4)-v,b=(h[d+x]>>4)-v,l=(h[o+((x-step)&M)]>>4)-v,t=(h[o+((x+step)&M)]>>4)-v;
+    let pos=(a&~(a>>31))+(b&~(b>>31))+(l&~(l>>31))+(t&~(t>>31));
+    let m=mx(mx(a,b),mx(l,t));
+    top[x]=(top[x]+Math.imul((a+b+l+t)|0,k)+Math.imul(pos,ka)+Math.imul(m&~(m>>31),kb))|0;
+   }
+  }
+  for(let x=0;x<W;x++)out[8*N+o+x]=sat(top[x]>>14);
+ }
+}
+function list(n,make){return Array.from({length:n},(_,i)=>make(i))}
+function reserve(p,meta,count=N){
+ let bytes=0;
+ const mem=(type,n)=>{const x=new type(n);bytes+=x.byteLength;return x};
+ const U=n=>mem(Uint8Array,n),S=n=>mem(Int16Array,n),T=n=>mem(Int32Array,n);
+ const out=new Uint8Array(10*count),height=new Uint16Array(out.buffer,0,count);
+ height[0]=1;bad(out[0]===1,'little-endian engine required');
+ const a={planes:list(7,i=>U(i===6?u32(p,44):meta.dims[i]**2)),tab:mem(Uint32Array,4096),states:mem(Uint32Array,4),at:T(W+1),ptrs:new Array(6),
+  zoom:list(2,()=>list(8,()=>U(W))),lr:list(6,()=>[U(W),U(W)]),row:list(6,()=>U(W)),ring:list(16,()=>S(W+8)),labels:list(4,()=>U(W)),buf:S(W+8),ma:T(W),mb:T(W),
+  inv:T(8192),av:T(W),co:S(21),threshold:T(9),params:new Int8Array(p.buffer,p.byteOffset,512),out,height};
+ for(let i=0;i<9;i++)a.threshold[i]=signed(p,340+3*i);
+ a.bytes=bytes;bad(bytes<=4000000,'working set');return a;
+}
+function decode(p,s){
+ const meta=head(p);s=s||reserve(p,meta);
+ bad(s.params.buffer===p.buffer&&s.params.byteOffset===p.byteOffset,'different input');
+ unpack(p,meta,s);products(s,p);respond(s,p);
+ return s;
+}
+function checks(s,p,mask){
+ const a=new Float64Array(9);
+ const row=s.labels[0];
+ for(let y=0;y<W;y++){
+  expand(s,y,row);if(mask)mask.set(row,y*W);
+  for(let x=0;x<W;x++){
+   let j=y*W+x,i=row[x]&3;
+   a[i]+=s.out[2*N+j];a[3+i]+=s.out[3*N+j];a[6+i]+=s.out[4*N+j];
+  }
+ }
+ if(!p[479])for(let i=0;i<9;i++)bad(a[i]===u32(p,304+4*i),'color sum');
+ return Array.from(a);
+}
+async function open(p){
+ const meta=await verify(p),state=decode(p,reserve(p,meta)),lock=new Uint8Array(N);
+ checks(state,p,lock);
+ bad(await digest(lock)===meta.lock,'lock');
+ if(!p[479])return state.out;
+ const out=new Uint8Array(7*N);
+ out.set(state.out.subarray(0,2*N));out.set(state.out.subarray(5*N),2*N);return out;
+}
+return {open,directory};
+})(globalThis);
+
+/* Reference ha_map_v1 / ANS12x4 / h6q14. CPU JavaScript. No imports. */
+const Aperture=(() => {
+'use strict';
+const check=(v,msg)=>{if(!v)throw new Error(msg);};
+const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
+const hex=b=>{let s='';for(let i=0;i<b.length;i++)s+=b[i].toString(16).padStart(2,'0');return s;};
+const shaNative=async b=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',b)));
+const sha=shaNative;
+
+const keys='ao_bits ao_sha256 encoding h h_bits height_sha256 kernel lut offset_m planes profile res_bits scale_m schema seam units w weights';
+async function directory(a,total=a.length){
+ check(a instanceof Uint8Array && a.length>=80 && hex(a.subarray(0,8))==='41324841010d0a1a','文件签名');
+ const dv=new DataView(a.buffer,a.byteOffset,80);
+ const n=dv.getUint32(8,true),z=dv.getUint32(12,true),p=n+80;
+ check(n>0&&n<=8192&&p<=a.length&&z>0&&z<=136000000&&p+z===total,'长度');
+ const hb=a.subarray(80,p);
+ check(await sha(hb)===hex(a.subarray(16,48)),'目录校验');
+ check(hb[0]!==0xef,'目录不能使用字节序标记');
+ const txt=new TextDecoder('utf-8',{fatal:true}).decode(hb);
+ const d=JSON.parse(txt);
+ // JSON.parse conflates 64, 64.0 and 6.4e1. Keep the same integer grammar as Rust.
+ // The only real-valued fields are the two top-level metric calibration fields.
+ let key='';
+ for(const tok of txt.matchAll(/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)){
+  const lexical=tok[0];
+  if (lexical[0]==='"')key=JSON.parse(lexical);
+  else if(key!=='scale_m'&&key!=='offset_m')check(lexical!=='-0'&&!/[.eE]/.test(lexical),'必须按十进制整数编码');
+ }
+ check(d&&Object.keys(d).sort().join(' ')===keys&&txt.split(':').length===19,'目录字段');
+ const {profile,h_bits:dH,ao_bits:dA,res_bits:t,w,h,weights:c,planes,lut}=d;
+ check(d.schema==='ha_map_v1'&&d.units==='m'&&d.encoding==='ans12x4'&&d.kernel==='h6q14'&&d.seam==='repeat','版本');
+ check(int(w,64,4096)&&int(h,64,4096)&&[8,16].includes(dH)&&[8,16].includes(dA),'画幅');
+ check((d.scale_m===null&&d.offset_m===null)||([d.scale_m,d.offset_m].every(e=>Number.isFinite(e)&&Math.abs(e)<=100)&&d.scale_m>0),'标定');
+ for(const v of [d.height_sha256,d.ao_sha256])check(typeof v==='string'&&/^[0-9a-f]{64}$/.test(v),'摘要');
+ check(Array.isArray(c)&&c.length===21&&c.every(v=>int(v,-32768,32767))&&c.reduce((a,b)=>a+Math.abs(b),0)<=120000,'预测器');
+ check(Array.isArray(lut)&&int(t,1,16),'残差');
+ if(profile==='APX')check(t===dA&&!lut.length,'归档');
+ else{
+  check((profile==='HA16'&&dH===8&&[4,5].includes(t))||(profile==='HRA'&&t>=5&&t<=8),'精度');
+  check(lut.length>0&&lut.length<=(1<<t)&&lut.includes(0)&&lut.every((v,i)=>int(v,1-(1<<dA),(1<<dA)-1)&&(!i||v>lut[i-1])),'量化表');
+ }
+ let sum=0;
+ check(Array.isArray(planes)&&planes.length===2,'通道');
+ for(let i=0;i<2;i++){
+  const r=planes[i];
+  check(Array.isArray(r)&&r.length===1+Math.ceil((i?t:dH)/8)&&int(r[0],0,5),'通道信息');
+  for(let j=1;j<r.length;j++){check(int(r[j],528,2*w*h+528),'子流');sum+=r[j];}
+ }
+ check(sum===z,'主体长度');
+ return {doc:d,start:p,body:hex(a.subarray(48,80))};
+}
+function decode8(src,p,n,out,shift,table){
+ const end=p+n;
+ let cur=0;
+ for(let i=0;i<256;i++){
+  const f=src[p++]|(src[p++]<<8);check(f<=4096-cur,'频率');
+  for(let j=0;j<f;j++)table[cur++]=i|((f-1)<<8)|(j<<20);
+ }
+ check(cur===4096,'频率总和');
+ const x=new Uint32Array(4),L=1<<23;
+ for(let j=0;j<4;j++){
+  const s=(src[p]|(src[p+1]<<8)|(src[p+2]<<16)|(src[p+3]<<24))>>>0;
+  check(s>=L&&s<2147483648,'初态');x[j]=s;p+=4;
+ }
+ for(let i=0;i<out.length;i++){
+  const v=x[i&3],q=table[v&4095];
+  let state=Math.imul(((q>>>8)&4095)+1,v>>>12)+(q>>>20);
+  while(state<L){if(p>=end)throw Error('字节不足');state=(state<<8)|src[p++];}
+  out[i]=(shift?out[i]:0)|((q&255)<<shift);x[i&3]=state;
+ }
+ check(p===end&&x.every(s=>s===L),'终态');return p;
+}
+function plane(a,p,out,w,bits,desc,tab){
+ for(let j=1;j<desc.length;j++)p=decode8(a,p,desc[j],out,(j-1)*8,tab);
+ const mode=desc[0],mask=(1<<bits)-1;
+ for(let row=0;row<out.length;row+=w){
+  let left=0,diag=0;
+  for(let i=row;i<row+w;i++){
+   const q=out[i];if(q>mask)throw Error('无效位值');
+   if(!mode)continue;
+   const u=row?out[i-w]:0;
+   let v=left+u-diag;
+   if(mode===2)v=Math.min(Math.max(left,u),Math.max(Math.min(left,u),v));
+   else if(mode===3)v=u;
+   else if(mode===4)v=left;
+   else if(mode===5)v=(left+u+1)>>1;
+   left=(v+((q>>1)^-(q&1)))&mask;out[i]=left;diag=u;
+  }
+ }
+ return p;
+}
+function reconstruct(d,H,A){
+ const {w,h,ao_bits:a,h_bits:b}=d,sh=b-8,mask=(1<<a)-1,unit=a===16?257:1;
+ const coeff=new Int16Array(d.weights),lut=new Int32Array(d.lut),loo=d.profile==='APX';
+ const scratch=new Int32Array(64*64);
+ for(let by=0;by<h;by+=64)for(let bx=0;bx<w;bx+=64){
+  const m=Math.min(64,w-bx),n=Math.min(64,h-by);
+  for(let j=0;j<n;j++){
+   const z=(by+j)*w+bx;
+   for(let x=0;x<m;x++){
+    const v=(H[z+x]<<4)>>sh;
+    scratch[j*64+x]=8192+4096*coeff[0]+v*coeff[1]+((v*v)>>12)*coeff[2];
+   }
+  }
+  for(let r=0;r<6;r++){
+   const k=1<<r,cf=coeff[3+3*r],cp=coeff[4+3*r],cm=coeff[5+3*r];
+   const interior=bx>=k&&bx+m+k<=w;
+   for(let j=0;j<n;j++){
+    const y=by+j,z=y*w+bx,up=(y<k?y-k+h:y-k)*w+bx,down=(y+k>=h?y+k-h:y+k)*w+bx;
+    for(let x=0;x<m;x++){
+     const at=z+x,xx=bx+x,v=(H[at]<<4)>>sh;
+     const u=((H[up+x]<<4)>>sh)-v,l=((H[interior||xx>=k?at-k:at-k+w]<<4)>>sh)-v;
+     const o=((H[down+x]<<4)>>sh)-v,t=((H[interior||xx+k<w?at+k:at+k-w]<<4)>>sh)-v;
+     scratch[j*64+x]+=cf*(u+l+o+t)+cp*(Math.max(0,l)+Math.max(0,t)+Math.max(0,u)+Math.max(0,o))+cm*Math.max(0,u,l,o,t);
+    }
+   }
+  }
+  for(let j=0;j<n;j++){
+   const z=(by+j)*w+bx;
+   for(let x=0;x<m;x++){
+    const pred=Math.min(255,Math.max(0,scratch[j*64+x]>>14))*unit;
+    const ix=A[z+x];
+    if(loo)A[z+x]=(pred+((ix>>1)^-(ix&1)))&mask;
+    else{
+     if(ix>=lut.length)throw Error('越界编码');
+     A[z+x]=Math.min(mask,Math.max(0,pred+lut[ix]));
+    }
+   }
+  }
+ }
+}
+async function decode(src,surface=null,engine='webcrypto'){
+ check(engine==='webcrypto','摘要模式');
+ const digest=shaNative;
+ const now=()=>performance.now(),t=now();
+ const {doc:d,start,body}=await directory(src);
+ check(await digest(src.subarray(start))===body,'载荷校验');
+ check(new Uint8Array(Uint16Array.of(1).buffer)[0]===1,'字节序');
+ const {w,h}=d,n=w*h;
+ if(!surface)surface=new Uint16Array(n*2);
+ check(surface instanceof Uint16Array&&surface.length===n*2&&surface.buffer!==src.buffer,'输出缓冲');
+ const H=surface.subarray(0,n),A=surface.subarray(n),tab=new Uint32Array(4096),t1=now();
+ let p=plane(src,start,H,w,d.h_bits,d.planes[0],tab);
+ p=plane(src,p,A,w,d.res_bits,d.planes[1],tab);check(p===src.length,'尾部');
+ const t2=now();reconstruct(d,H,A);const t3=now();
+ check(await digest(H)===d.height_sha256&&await digest(A)===d.ao_sha256,'像素校验');
+ return {doc:d,height:H,ao:A,ms:{full:now()-t,validate:t1-t,ans:t2-t1,reconstruct:t3-t2,hash:now()-t3}};
+}
+return {decode,directory};
+})();
+
+
+const Ownership=(()=>{
+const Q=268435456,H=536870912,T=H+Q,TOP=1073741823
+const need=(ok,why)=>{if(!ok)throw new RangeError(why)}
+const init=(w,h,k)=>{
+  need(Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&Math.max(w,h)<=8192&&w*h<=16777216,'dimensions')
+  need(Number.isInteger(k)&&k>=0&&k<=60,'class bound')
+}
+function transform(src,w,h,k,mode) {
+  init(w,h,k)
+  need(mode===0||mode===1||mode===2,'context model')
+  const row=w+8, plane=new Uint8Array((h+3)*row)
+  // Separate counters avoid spending one full symbol on every never-observed edge.
+  const ones=new Uint16Array(65536),all=new Uint16Array(65536)
+  const buf=src
+  let pos=10, byte=0,bits=0,low=0,high=TOP,code=0
+  function read() {
+    if(!bits) {
+      need(pos<buf.length,'premature end')
+      byte=buf[pos++];bits=8
+    }
+    return (byte>>--bits)&1
+  }
+  for(let i=0;i<30;i++)code=code*2+read()
+  function bit(ctx) {
+    const s=ones[ctx], n=all[ctx]
+    // Half a sample of symmetric prior. Interval arithmetic fits exactly in a JS number.
+    const range=high-low+1
+    const cut=low+Math.floor(range*(2*(n-s)+1)/(2*n+2))
+    const v=+(code>=cut)
+    if(v)low=cut
+    else high=cut-1
+    if(n>=16382){all[ctx]=(n>>1)+1;ones[ctx]=(s>>1)+v}
+    else {all[ctx]=n+1;ones[ctx]=s+v}
+    for(;;){
+      let off=0
+      if(high<H){}
+      else if(low>=H){off=H;}
+      else if(low>=Q&&high<T){off=Q;}
+      else break
+      low=(low-off)*2;high=(high-off)*2+1
+      code=(code-off)*2+read()
+    }
+    return v
+  }
+  const out=new Uint8Array(w*h)
+  let z=0,prev=1
+  const nb=k<=2?0:32-Math.clz32(k-2)
+  for(let y=0;y<h;y++) {
+    let p=(y+3)*row+4
+    let a=0,b=0,c=0
+    for(let i=-3;i<3;i++){
+      b=(b<<1)|+(plane[p-row+i]!==0)
+      c=(c<<1)|+(plane[p-row-row+i]!==0)
+    }
+    for(let x=0;x<w;x++,p++,z++) {
+      b=((b<<1)|+(plane[p-row+3]!==0))&127
+      c=((c<<1)|+(plane[p-row-row+3]!==0))&127
+      const ctx=mode===0 ? (a&3)|((b&62)<<1)|((c&28)<<5)
+        :mode===1 ? (a&7)|(b<<3)|((c&28)<<8)
+        : (a&3)|((b&62)<<1)|((c&62)<<6)|((+(plane[p-3*row]!==0))<<12)
+      let obj=0;const hit=bit(ctx)
+      a=(a<<1)|hit
+      if(!hit)continue
+      if(k===0)throw new RangeError('nonempty zero-class packet')
+      if(k===1)obj=1
+      else {
+        const l=plane[p-1],u=plane[p-row],ul=plane[p-row-1],ur=plane[p-row+1]
+        const guess=(l===ul&&u?u:l)||u||ur||ul||prev
+        const idx=8192+(+(l>0))+(+(u>0)<<1)+(+(ul>0)<<2)+(+(ur>0)<<3)
+          +(+(l===u)<<4)+(+(l===ul)<<5)+(+(u===ur)<<6)+(+(prev===guess)<<7)
+        if(!bit(idx))obj=guess
+        else {
+          let node=1
+          for(let j=nb-1;j>=0;j--)node=node*2+bit(8704+guess*64+node)
+          const q=node-(1<<nb)+1
+          obj=q+(q>=guess)
+          if(obj>k)throw new RangeError('ID mismatch')
+        }
+      }
+      plane[p]=prev=obj
+      out[z]=obj
+    }
+  }
+  // Four trailing zero bytes make the 30-bit lookahead deterministic.
+  need(buf.length===pos+Number(bits<4),'extra bytes')
+  return out
+}
+function unpackRegion(bytes,w,h,k) {
+  init(w,h,k)
+  need(bytes instanceof Uint8Array&&bytes.length>=11&&bytes.length<=w*h*2+65536,'packet bounds')
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+  need(view.getUint32(0)===0x41325131&&view.getUint16(4,true)===w&&view.getUint16(6,true)===h&&bytes[8]===k,'wrong packet')
+  if(bytes[9]===3){
+    need(bytes.length===11&&bytes[10]<=k,'constant')
+    return new Uint8Array(w*h).fill(bytes[10])
+  }
+  need(bytes.length>=15&&view.getUint32(bytes.length-4)===0,'end padding')
+  return transform(bytes,w,h,k,bytes[9])
+}
+return unpackRegion;
+})();
+
+
+
+
+const LEGACY='ai2d-lab/0.3';
+const roundEven=x=>x%1===0.5?Math.floor(x)+(Math.floor(x)&1):Math.round(x);
+function checkRows(rows){
+ need(Array.isArray(rows)&&rows.length<=60,'legacy roles');
+ for(const [i,r] of rows.entries()){
+  need(object(r)&&r.id===i+1&&Object.keys(r).every(k=>['id','label','en','score','thing','source','review','disputed','part'].includes(k)),'role record');
+  for(const k of ['label','source','en','part']){
+   if(!Object.hasOwn(r,k)&&(k==='en'||k==='part'))continue;
+   need(typeof r[k]==='string'&&/^[\p{L}\p{N}_ /.-]{1,64}$/u.test(r[k]),'role syntax');
+  }
+  if('score'in r)need(Number.isFinite(r.score)&&r.score>=0&&r.score<=1,'score');
+  if('disputed'in r)need(typeof r.disputed==='boolean','review flag');
+  if('review'in r){
+   const top=r.review?.top;
+   need(Array.isArray(top)&&top.length===3&&top.every(t=>typeof t==='string'&&/^[\p{L}\p{N}_ -]{1,48}$/u.test(t))&&r.disputed===(top[0]!==r.label),'review');
+  }
+ }
+}
+function legacyHeader(b,total){
+ const end=b.subarray(0,65537).indexOf(10);
+ need(end>0&&total<=60*1024*1024,'legacy size');
+ const s=text(b.subarray(0,end)),h=JSON.parse(s);
+ need(exact(h,'asset base codec digest format maskBytes rows size sourceBytes steps')&&h.format===LEGACY&&h.asset===null,'legacy version');
+ need(uint(h.sourceBytes,1,40*1024*1024)&&uint(h.maskBytes,1,16777216+65536)&&end+1+h.sourceBytes+h.maskBytes===total,'legacy extent');
+ need(['zlib','raw'].includes(h.codec)&&Array.isArray(h.size)&&h.size.length===2&&h.size.every(x=>uint(x,1,8192))&&h.size[0]*h.size[1]<=16777216,'legacy dimensions');
+ checkRows(h.rows);
+ // Check object uniqueness independently from key order and insignificant whitespace.
+ const count=v=>Array.isArray(v)?v.reduce((n,x)=>n+count(x),0):object(v)?Object.values(v).reduce((n,x)=>n+1+count(x),0):0;
+ need(count(h)===(s.replace(/"(?:\\.|[^"\\])*"/g,'""').match(/:/g)||[]).length,'duplicate legacy key');
+ // Use v0.3 J spellings for optional descriptive numbers such as 1.0 or 1e-05.
+ const wire=JSON.parse(s,(k,x,c)=>{
+  if(typeof x==='number'&&c?.source&&typeof JSON.rawJSON==='function'&&/[.eE]/.test(c.source)){
+   need(Number.isFinite(x)&&!['id','amount','sourceBytes','maskBytes'].includes(k),'fractional integer field');
+   let number=Object.is(x,-0)?'-0.0':String(x);
+   if(x!==0&&(Math.abs(x)<1e-4||Math.abs(x)>=1e16)){
+    const [m,e]=x.toExponential().split('e');
+    number=m+'e'+(Number(e)<0?'-':'+')+String(Math.abs(Number(e))).padStart(2,'0');
+   }else if(Number.isInteger(x)&&!Object.is(x,-0))number+='.0';
+   return JSON.rawJSON(number);
+  }
+  return x;
+ });
+ need(wire.size.every(Number.isInteger),'integer dimensions');
+ return {h,wire,header:end+1,version:'0.3',profile:'RGBA',width:h.size[0],height:h.size[1],labels:h.rows.map(r=>r.label),verified:'unverified legacy hint'};
+}
+async function inflate(src,n){
+ const stream=new Blob([src]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+ const out=new Uint8Array(n);
+ let i=0;
+ try{
+  for(;;){
+   const {done,value}=await stream.read();if(done)break;
+   need(i+value.length<=n,'mask overflow');out.set(value,i);i+=value.length;
+  }
+  need(i===n,'short mask');return out;
+ }finally{await stream.cancel().catch(()=>{});}
+}
+function typeOfImage(b,w,h){
+ need(b.length>=20,'raster header');
+ const view=new DataView(b.buffer,b.byteOffset,b.length);
+ const extent=(x,y)=>need((x===w&&y===h)||(x===h&&y===w),'encoded dimensions');
+ if(view.getUint32(0)===0x89504e47&&view.getUint32(4)===0x0d0a1a0a){
+  need(b.length>=33&&view.getUint32(8)===13&&view.getUint32(12)===0x49484452&&b[24]<=8,'PNG header');
+  extent(view.getUint32(16),view.getUint32(20));
+  for(let n=8;n+12<=b.length;){
+   const size=view.getUint32(n),type=view.getUint32(n+4);
+   need(n+12+size<=b.length&&type!==0x6163544c&&(n===8||type!==0x49484452),'invalid static PNG');
+   n+=12+size;
+  }
+  return 'image/png';
+ }
+ if(b[0]===255&&b[1]===216&&b[2]===255){
+  let n=2,frame=false;
+  while(n<b.length){
+   need(b[n]===255,'JPEG marker');
+   while(b[n]===255)n++;
+   const m=b[n++];
+   if(m===0xda||m===0xd9)break;
+   if(m===1||(m>=0xd0&&m<=0xd7))continue;
+   const size=view.getUint16(n);
+   need(size>=2&&n+size<=b.length,'JPEG extent');
+   if(m>=0xc0&&m<=0xcf&&![0xc4,0xc8,0xcc].includes(m)){
+    need(!frame&&size>=8&&b[n+2]===8&&[1,3].includes(b[n+7]),'JPEG frame');
+    extent(view.getUint16(n+5),view.getUint16(n+3));frame=true;
+   }
+   n+=size;
+  }
+  need(frame,'JPEG SOF');return 'image/jpeg';
+ }
+ need(view.getUint32(0)===0x52494646&&view.getUint32(8)===0x57454250&&view.getUint32(4,true)+8===b.length,'unsupported image');
+ let n=12,frame=false;
+ while(n+8<=b.length){
+  const type=view.getUint32(n),size=view.getUint32(n+4,true);
+  n+=8;
+  need(n+size<=b.length&&type!==0x414e494d&&type!==0x414e4d46,'invalid static WebP');
+  if(type===0x56503858){
+   need(n===20&&size===10&&!(b[n]&2),'WebP extent');
+   extent(1+(view.getUint32(n+4,true)&0xffffff),1+(view.getUint32(n+6,true)>>>8));
+  }else if(type===0x5650384c){
+   need(!frame&&size>=5&&b[n]===47,'VP8L header');
+   const v=view.getUint32(n+1,true);extent(1+(v&16383),1+((v>>>14)&16383));frame=true;
+  }else if(type===0x56503820){
+   need(!frame&&size>=10,'VP8 header');
+   extent(view.getUint16(n+6,true)&16383,view.getUint16(n+8,true)&16383);frame=true;
+  }
+  n+=size+(size&1);
+ }
+ need(frame&&n===b.length,'WebP stream');return 'image/webp';
+}
+// A decoder may ignore EXIF on WebP or expose a rotated display size.
+// Work in coded coordinates and apply the same TIFF orientation to RGBA exactly once.
+function orientation(src,type){
+ const v=new DataView(src.buffer,src.byteOffset,src.length);
+ function tiff(start,size){
+  const end=start+size;
+  if(end>src.length||size<8)return 0;
+  if(v.getUint32(start)===0x45786966&&v.getUint16(start+4)===0)start+=6;
+  if(end-start<8)return 0;
+  const order=v.getUint16(start),le=order===0x4949;
+  if(!le&&order!==0x4d4d||v.getUint16(start+2,le)!==42)return 0;
+  const off=start+v.getUint32(start+4,le);
+  if(off<start+8||off+2>end)return 0;
+  const count=v.getUint16(off,le);
+  for(let j=0;j<count;j++){
+   const pos=off+2+j*12;
+   if(pos+12>end)break;
+   if(v.getUint16(pos,le)===274&&v.getUint16(pos+2,le)===3&&v.getUint32(pos+4,le)===1){
+    const value=v.getUint16(pos+8,le);return value>=1&&value<=8?value:0;
+   }
+  }
+  return 0;
+ }
+ if(type==='image/jpeg'){
+  for(let n=2;n<src.length;){
+   while(src[n]===255)n++;
+   const id=src[n++];if(id===0xda||id===0xd9||n+2>src.length)break;
+   if(id===1||id>=0xd0&&id<=0xd7)continue;
+   const size=v.getUint16(n);
+   if(size<2||n+size>src.length)break;
+   if(id===0xe1&&size>=8&&v.getUint32(n+2)===0x45786966){
+    const t=tiff(n+2,size-2);if(t)return t;
+   }
+   n+=size;
+  }
+ }else{
+  const webp=type==='image/webp';
+  for(let n=webp?12:8;n+8<=src.length;){
+   const size=v.getUint32(n+(webp?4:0),webp);
+   if(v.getUint32(n+(webp?0:4))===(webp?0x45584946:0x65584966))return tiff(n+8,size);
+   n+=size+(webp?8+(size&1):12);
+  }
+ }
+ return 0;
+}
+async function raster(src,type,w,h){
+ need(typeof ImageDecoder==='function','use a browser with WebCodecs for legacy images');
+ const o=orientation(src,type)||1;
+ const d=new ImageDecoder({data:src,type,colorSpaceConversion:'none',preferAnimation:false});
+ try{
+  await d.tracks.ready;
+  need(d.tracks.selectedTrack.frameCount===1,'static image only');
+  const {image}=await d.decode({frameIndex:0,completeFramesOnly:true});
+  try{
+   const a=image.codedWidth,b=image.codedHeight;
+   need((o>=5?a===h&&b===w:a===w&&b===h),'raster dimensions');
+   const bytes=new Uint8Array(w*h*4);
+   await image.copyTo(bytes,{format:'RGBA',layout:[{offset:0,stride:a*4}]});
+   if(o===1)return bytes;
+   const source=new Uint32Array(bytes.buffer),out=new Uint32Array(w*h);
+   for(let y=0;y<b;y++)for(let x=0;x<a;x++){
+    const tx=o>=5?(o===6||o===7?b-1-y:y):(o===2||o===3?a-1-x:x);
+    const ty=o>=5?(o===7||o===8?a-1-x:x):(o===3||o===4?b-1-y:y);
+    out[ty*w+tx]=source[y*a+x];
+   }
+   return new Uint8Array(out.buffer);
+  }finally{image.close();}
+ }finally{d.close();}
+}
+function legacyGroup(px,owner,k,g){
+ need(Array.isArray(g)&&g.length>=1&&g.length<=k,'legacy group');
+ const byId=new Map();
+ for(const o of g){
+  need(exact(o,'amount id op value')||exact(o,'amount id op style value'),'operation');
+  need(uint(o.id,1,k)&&!byId.has(o.id)&&uint(o.amount,1,100),'ID or amount');
+  need(!Object.hasOwn(o,'style')||o.style==='legacy'||o.style==='pigment112'&&o.op==='tint','style');
+  need(o.op==='tint'?typeof o.value==='string'&&/^[0-9A-F]{6}$/.test(o.value):['lighten','darken','desaturate'].includes(o.op)&&o.value===null,'target');
+  const v=o.value?o.value.match(/../g).map(s=>parseInt(s,16)):[0,0,0];
+  byId.set(o.id,{o,v,t:v[0]*.2126+v[1]*.7152+v[2]*.0722});
+ }
+ let changes=0;
+ for(let i=0;i<owner.length;i++){
+  const item=byId.get(owner[i]);if(!item)continue;
+  const {o,v,t}=item,j=i*4,l=px[j]*.2126+px[j+1]*.7152+px[j+2]*.0722;
+  for(let c=0;c<3;c++){
+   let d;
+   if(o.op==='tint'){
+    const a=Math.min(1,l/Math.max(t,.00001)),b=Math.max(0,(l-t)/Math.max(255-t,.00001));
+    d=a*(1-b)*v[c]+255*b;
+    if(o.style==='pigment112')d=l<=112?l/112*v[c]:v[c]+(l-112)/143*(255-v[c]);
+    else if(o.style!=='legacy'&&v[0]===v[1]&&v[1]===v[2])d=l<128?l/128*t:t+(l-128)/127*(255-t);
+   }else d=o.op==='lighten'?255:o.op==='darken'?0:l;
+   const old=px[j+c];px[j+c]=roundEven(Math.max(0,Math.min(255,old+(o.amount/100)*(d-old))));
+   changes+=+(px[j+c]!==old);
+  }
+ }
+ return changes;
+}
+async function legacy(b,adapter=raster){
+ const {wire,h,header,width:w,height:y,...meta}=legacyHeader(b,b.length);
+ const body=b.subarray(header),src=body.subarray(0,h.sourceBytes),z=body.subarray(src.length);
+ delete wire.digest;
+ need(await hash(join(utf(canonical(wire)),body))===h.digest,'document digest');
+ const owner=h.codec==='raw'?z.slice():await inflate(z,w*y);
+ need(owner.length===w*y,'raw extent');
+ const seen=new Uint8Array(h.rows.length+1);
+ for(const id of owner){need(id<seen.length,'bad ID');seen[id]=1;}
+ need(seen.subarray(1).every(Boolean),'missing region');
+ const mask_sha256=await hash(owner);
+ need(await hash(utf(canonical([LEGACY,await hash(src),mask_sha256,wire.rows,null])))===h.base,'base digest');
+ need(Array.isArray(h.steps)&&h.steps.length<=48,'history bound');
+ const original=await adapter(src,typeOfImage(src,w,y),w,y);
+ need(original instanceof Uint8Array&&original.length===w*y*4,'raster');
+ for(let i=0;i<owner.length;i++)need(!owner[i]||original[4*i+3]!==0,'alpha lock');
+ const raw=original.slice();
+ for(const g of h.steps)legacyGroup(raw,owner,h.rows.length,g);
+ return {meta:{...meta,width:w,height:y,header,mask_sha256,bytes:b.length,verified:'full'},raw,owner,base:h.base,legacy:{wire,body,original,steps:h.steps}};
+}
+
+
+
+
+
+
+
+
+const LIMIT=176000000;
+const profiles=['','M5P3-5','M5P3-4','HA16','HRA6','HAPX','RGBA'];
+const tags=['','M5P3','M5P3','HA16','HRA6','HAPX','RGBA'];
+const marker=b=>hex(b.subarray(0,8))==='41493244040d0a1a';
+async function peek(prefix,total=prefix.length){
+ need(prefix instanceof Uint8Array&&prefix.length<=total&&uint(total,1,LIMIT),'size limit');
+ if(!marker(prefix)){
+  const {h,wire,...meta}=legacyHeader(prefix,total);
+  return meta;
+ }
+ need(prefix.length>=96,'truncated');
+ // No caller-owned bytes may change while the directory digest is pending.
+ prefix=new Uint8Array(prefix.subarray(0,4032));
+ const d=new DataView(prefix.buffer,prefix.byteOffset,prefix.length);
+ const word=i=>d.getUint32(i,true),short=i=>d.getUint16(i,true);
+ const end=word(12),w=short(16),h=short(18),type=prefix[20],n=prefix[21],k=prefix[22];
+ need(word(8)===total&&uint(type,1,6)&&uint(w,1,4096)&&uint(h,1,4096),'frame');
+ need(k<=60&&n===1+(k?1:0)&&!prefix.subarray(23,32).some(Boolean),'directory flags');
+ need(end===96+48*n+64*k&&end<total&&end<=prefix.length,'directory bounds');
+ need(type<=2?w===2048&&h===2048:type===6||Math.min(w,h)>=64,'dimensions');
+ const b=prefix.slice(0,end);
+ need(await hash(join(b.subarray(0,32),b.subarray(64)))===hex(b.subarray(32,64)),'directory digest');
+ need(k||!b.subarray(64,96).some(Boolean),'owner digest');
+ const labels=[],blocks=[];
+ let pos=end;
+ for(let i=0;i<n;i++){
+  const r=96+48*i,tag=i?'A2Q1':tags[type],size=word(r+8);
+  need(text(b.subarray(r,r+4))===tag&&word(r+4)===pos&&word(r+12)===0&&pos+size<=total,'block binding');
+  need(i?uint(size,11,2*w*h+65536):type<=2?uint(size,512,4000000):type<6?uint(size,81,136008272):size===4*w*h,'block extent');
+  blocks.push({tag,offset:pos,size,sha256:hex(b.subarray(r+16,r+48))});pos+=size;
+ }
+ need(pos===total,'trailing data');
+ for(let i=0;i<k;i++){
+  const r=96+48*n+64*i,len=b[r+1];
+  need(b[r]===i+1&&!short(r+2)&&uint(len,1,60)&&!b.subarray(r+4+len,r+64).some(Boolean),'label record');
+  const s=text(b.subarray(r+4,r+4+len));
+  need(/^[A-Za-z0-9\u3400-\u4DBF\u4E00-\u9FFF][A-Za-z0-9\u3400-\u4DBF\u4E00-\u9FFF._ -]*$/u.test(s)&&!labels.includes(s),'role syntax');
+  labels.push(s);
+ }
+ return {version:'0.4',width:w,height:h,profile:profiles[type],blocks,labels,mask_sha256:k?hex(b.subarray(64,96)):null,bytes:total,header:end,verified:'directory only'};
+}
+async function peekFile(file){
+ need(uint(file.size,1,LIMIT),'file limit');
+ // One bounded I/O for all v0.4 directories, with no payload verification here.
+ const first=new Uint8Array(await file.slice(0,4032).arrayBuffer());
+ if(marker(first)||first.includes(10)||first.length===file.size)return peek(first,file.size);
+ return peek(new Uint8Array(await file.slice(0,65537).arrayBuffer()),file.size);
+}
+async function open(input,rasterAdapter){
+ need(input instanceof Uint8Array&&uint(input.length,1,LIMIT),'expected Uint8Array');
+ const b=new Uint8Array(input);
+ if(!marker(b))return legacy(b,rasterAdapter);
+ const meta=await peek(b);
+ const parts=[];
+ for(const d of meta.blocks){
+  const block=b.subarray(d.offset,d.offset+d.size);
+  need(await hash(block)===d.sha256,'block integrity');
+  parts.push(block);
+ }
+ const p=parts[0],{width:w,height:h,profile:f,labels}=meta;
+ let owner=null,raw;
+ if(parts.length===2){
+  owner=Ownership(parts[1],w,h,labels.length);
+  need(await hash(owner)===meta.mask_sha256,'plane digest');
+  const seen=new Uint8Array(labels.length+1);
+  for(const v of owner)seen[v]=1;
+  need(seen.subarray(1).every(Boolean),'empty role');
+ }
+ if(f.startsWith('M5P3')){
+  need(p[479]===(f.endsWith('-4')?4:0),'selector');
+  raw=await Mosaic.open(p);
+ }else if(f==='RGBA'){
+  raw=p.slice();
+  if(owner)for(let i=0;i<owner.length;i++)need(!owner[i]||raw[4*i+3]!==0,'transparent pixel');
+ }else{
+  const {doc}=await Aperture.directory(p);
+  const [profile,precision]=f==='HA16'?['HA16',4]:f==='HRA6'?['HRA',6]:['APX',doc.ao_bits];
+  need(doc.w===w&&doc.h===h&&doc.profile===profile&&doc.res_bits===precision,'HA extent or precision');
+  const result=await Aperture.decode(p);
+  raw=new Uint8Array(result.height.buffer);
+  for(const key of ['h_bits','ao_bits','scale_m','offset_m'])meta[key]=doc[key];
+ }
+ meta.verified='full';
+ return {meta,raw,owner,base:await hash(b)};
+}
+function channels(doc){
+ const {meta,raw,owner}=doc,{profile:f,width:w,height:h}=meta,n=w*h;
+ const planes={};
+ const add=(name,data,components=1,bits=8)=>{planes[name]={name,data,components,bits,w,h};};
+ const rgb=(name,offset)=>{
+  const b=new Uint8Array(n*3);
+  for(let i=0;i<n;i++)for(let j=0;j<3;j++)b[3*i+j]=raw[offset+j*n+i];
+  add(name,b,3);
+ };
+ if(f==='RGBA')add('albedo',raw,4);
+ else if(f.startsWith('M5P3')){
+  if(f==='M5P3-5')rgb('albedo',2*n);
+  rgb('normal_gl',raw.length-5*n);
+  add('height',new Uint16Array(raw.buffer,raw.byteOffset,n),1,16);
+  add('ao',raw.subarray(raw.length-2*n,raw.length-n));
+  add('roughness',raw.subarray(raw.length-n));
+ }else{
+  for(const [name,offset,bits]of [['height',0,meta.h_bits],['ao',n*2,meta.ao_bits]]){
+   const v=new Uint16Array(raw.buffer,raw.byteOffset+offset,n);
+   add(name,bits===8?new Uint8Array(v):v,1,bits);
+  }
+ }
+ if(owner)add('ownership',owner);
+ return planes;
+}
+
+
+
+
+function allowed(d){
+ if(!d.meta.labels.length)return [];
+ if(d.legacy)return ['tint','lighten','darken','desaturate'];
+ return {'RGBA':['tint'],'M5P3-5':['tint','roughness','ao'],'M5P3-4':['roughness','ao']}[d.meta.profile]||['ao'];
+}
+const groups=d=>d.legacy?d.legacy.steps:d.groups||[];
+const revision=d=>hash(utf(canonical([d.base,groups(d)])));
+function validate(d,g){
+ const ids=new Set(),k=d.meta.labels.length;
+ need(Array.isArray(g)&&g.length>0&&g.length<=k,'group length');
+ for(const p of g){
+  need(exact(p,'amount id op value')&&uint(p.id,1,k)&&!ids.has(p.id),'owner');
+  ids.add(p.id);
+  need(allowed(d).includes(p.op)&&uint(p.amount,1,100),'operation');
+  const depth=p.op==='ao'?d.meta.ao_bits||8:8;
+  need(p.op==='tint'?typeof p.value==='string'&&/^[0-9A-F]{6}$/.test(p.value):uint(p.value,0,2**depth-1),'value');
+ }
+}
+function paint(raw,d,g){
+ const n=d.owner.length,commands=new Array(61),f=d.meta.profile;
+ for(const p of g){
+  const rgb=p.op==='tint'?p.value.match(/../g).map(x=>parseInt(x,16)):null;
+  commands[p.id]={rgb,amount:p.amount,target:p.value,offset:p.op==='ao'?raw.length-2*n:raw.length-n};
+ }
+ const u16=f==='HA16'||f==='HRA6'||f==='HAPX'?new Uint16Array(raw.buffer,raw.byteOffset+n*2,n):null;
+ let changed=0;
+ for(let i=0;i<n;i++){
+  const cmd=commands[d.owner[i]];if(!cmd)continue;
+  const {rgb,amount:a,target,offset}=cmd;
+  if(rgb){
+   for(let c=0;c<3;c++){
+    const ix=f==='RGBA'?4*i+c:(2+c)*n+i;
+    const old=raw[ix];
+    raw[ix]=Math.floor((old*(100-a)+rgb[c]*a+50)/100);changed+=+(old!==raw[ix]);
+   }
+  }else{
+   const buf=u16||raw,j=u16?i:offset+i;
+   const old=buf[j];
+   buf[j]=Math.floor((old*(100-a)+target*a+50)/100);changed+=+(old!==buf[j]);
+  }
+ }
+ need(changed>0,'no change');
+}
+function replay(d,steps){
+ need(Array.isArray(steps)&&steps.length<=48&&canonical(steps).length<=262144,'history limit');
+ if(d.legacy){
+  const raw=d.legacy.original.slice();
+  for(const group of steps)legacyGroup(raw,d.owner,d.meta.labels.length,group);
+  return {...d,raw,legacy:{...d.legacy,steps}};
+ }
+ for(const g of steps)validate(d,g);
+ const original=d.original||d.raw,raw=original.slice();
+ for(const g of steps)paint(raw,d,g);
+ return {...d,original,raw,groups:steps};
+}
+async function applyPatch(d,patch){
+ const p=structuredClone(patch);
+ need(exact(p,'edits revision')&&p.revision===await revision(d),'stale revision');
+ const steps=groups(d).concat([p.edits]);
+ const out=replay(d,steps);
+ if(d.legacy)need(out.raw.some((x,i)=>x!==d.raw[i]),'no change');
+ return out;
+}
+function undo(d){
+ need(groups(d).length,'no edits');
+ return replay(d,groups(d).slice(0,-1));
+}
+async function restoreLog(d,value){
+ const log=structuredClone(value);
+ need(!d.legacy&&exact(log,'base format groups revision')&&log.format==='ai2d-edits/0.4'&&log.base===d.base,'wrong log');
+ need(log.revision===await hash(utf(canonical([d.base,log.groups]))),'log digest');
+ return replay(d,log.groups);
+}
+async function saveEdits(d){
+ if(d.legacy){
+  const h={...d.legacy.wire,steps:groups(d)};
+  h.digest=await hash(join(utf(canonical(h)),d.legacy.body));
+  const head=utf(canonical(h));need(head.length<=65536,'legacy limit');
+  const output=join(head,Uint8Array.of(10),d.legacy.body);
+  need(output.length<=60*1024*1024,'document limit');
+  return output;
+ }
+ return utf(canonical({format:'ai2d-edits/0.4',base:d.base,groups:groups(d),revision:await revision(d)})+'\n');
+}
+
+
+// Exact linear grayscale G16 export. Canvas pixels are never used as export bytes.
+
+const crcTable=Uint32Array.from({length:256},(_,i)=>{
+ let c=i;for(let j=0;j<8;j++)c=c&1?(c>>>1)^0xedb88320:c>>>1;
+ return c>>>0;
+});
+function big(n){
+ const v=new Uint8Array(4);new DataView(v.buffer).setUint32(0,n);return v;
+}
+function chunk(tag,data){
+ const b=join(utf(tag),data);
+ let crc=0xffffffff;
+ for(const u of b)crc=crcTable[(crc^u)&255]^(crc>>>8);
+ return join(big(data.length),b,big((crc^0xffffffff)>>>0));
+}
+async function png(plane){
+ const {w,h,components:c,bits,data}=plane;
+ need(data.length===w*h*c&&[1,3,4].includes(c)&&[8,16].includes(bits),'PNG layout');
+ const row=1+w*c*bits/8;
+ const pixels=new Uint8Array(h*row);
+ for(let i=0;i<h;i++){
+  const src=data.subarray(i*w*c,(i+1)*w*c);
+  if(bits===8)pixels.set(src,i*row+1);
+  else for(let j=0;j<src.length;j++){
+   pixels[i*row+1+2*j]=src[j]>>>8;pixels[i*row+2+2*j]=src[j]&255;
+  }
+ }
+ const src=new Blob([pixels]).stream().pipeThrough(new CompressionStream('deflate'));
+ const zipped=new Uint8Array(await new Response(src).arrayBuffer());
+ const info=join(big(w),big(h),Uint8Array.of(bits,c===4?6:c===3?2:0,0,0,0));
+ return join(Uint8Array.of(137,80,78,71,13,10,26,10),chunk('IHDR',info),chunk('IDAT',zipped),chunk('IEND',new Uint8Array()));
+}
+
+
+globalThis.AI2D=Object.freeze({open,peek,peekFile,hash,channels,png,applyPatch,restoreLog,saveEdits,undo,revision,allowed,parseEdits});
+
+const $=id=>document.getElementById(id);
+const canvas=$('surface'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+const titles={light:'光照预览',albedo:'底色',height:'高度',normal_gl:'法线',ao:'环境遮蔽',roughness:'粗糙度',ownership:'选区'};
+const verbs={tint:'改色',lighten:'提亮',darken:'压暗',desaturate:'去饱和',roughness:'粗糙度',ao:'环境遮蔽'};
+let active=null,planes=null,channel='',scale=0,pending=false,raf=0;
+const byte=x=>Math.max(0,Math.min(255,Math.round(x)));
+const linear=Array.from({length:256},(_,i)=>i<=10?i/3294.6:((i/255+.055)/1.055)**2.4);
+const srgb=Uint8Array.from({length:8192},(_,i)=>byte(255*(i/8191<=.0031308?i/8191*12.92:1.055*(i/8191)**(1/2.4)-.055)));
+function shadelit(buf){
+ const rgb=planes.albedo?.data,n=planes.normal_gl.data,rough=planes.roughness.data,ao=planes.ao.data;
+ const a=+$('sun').value*Math.PI/180,lx=Math.cos(a)*.86,ly=Math.sin(a)*.86,lz=Math.sqrt(1-.86*.86);
+ const q=1/Math.sqrt(2+2*lz),hx=lx*q,hy=ly*q,hz=(1+lz)*q;
+ const F=.04+.96*(1-hz)**5;
+ for(let i=0;i<ao.length;i++){
+  const j=3*i,k=4*i;
+  const x=n[j]-127.5,y=n[j+1]-127.5,z=n[j+2]-127.5;
+  const inv=1/Math.sqrt(x*x+y*y+z*z),nl=Math.max(0,(x*lx+y*ly+z*lz)*inv);
+  const nv=Math.max(.001,z*inv),nh=Math.max(0,(x*hx+y*hy+z*hz)*inv);
+  const r=Math.max(.09,rough[i]/255),a2=r*r*r*r,t=1+(a2-1)*nh*nh;
+  const D=a2/(Math.PI*t*t);
+  const gv=nl*Math.sqrt(nv*nv*(1-a2)+a2),gl=nv*Math.sqrt(nl*nl*(1-a2)+a2);
+  const spec=2.4*F*D*.5*nl/Math.max(.0001,gv+gl);
+  const diffuse=ao[i]/255*.34+2.4*nl*(1-F)/Math.PI;
+  for(let c=0;c<3;c++){
+   const v=(rgb?linear[rgb[j+c]]:.32)*diffuse+spec;
+   buf[k+c]=srgb[Math.max(0,Math.min(8191,Math.round(v*8191)))];
+  }
+  buf[k+3]=255;
+ }
+}
+function render(){
+ if(!active)return;
+ const {width:w,height:h}=active.meta;
+ const pixels=ctx.createImageData(w,h),out=pixels.data;
+ $('lighting').hidden=channel!=='light';
+ $('angle').value=$('sun').value+'°';
+ if(channel==='light')shadelit(out);
+ else{
+  const p=planes[channel],src=p.data,n=p.components;
+  if(n===4)out.set(src);
+  else for(let i=0;i<w*h;i++){
+   const j=4*i;
+   if(channel==='ownership'){
+    const v=src[i];
+    out[j]=v?65+(v*151)%180:20;out[j+1]=v?97+(v*37)%152:29;out[j+2]=v?84+(v*93)%160:35;
+   }else if(n===1){
+    const v=p.bits===16?Math.round(src[i]/257):src[i];
+    out[j]=out[j+1]=out[j+2]=v;
+   }else{
+    out[j]=src[3*i];out[j+1]=src[3*i+1];out[j+2]=src[3*i+2];
+   }
+   out[j+3]=255;
+  }
+ }
+ ctx.putImageData(pixels,0,0);
+ for(const el of $('tabs').children)el.setAttribute('aria-pressed',String(el.dataset.name===channel));
+ if(channel!=='light')$('channel').value=channel;
+ $('probe').value=channel==='ownership'?'深色区域已锁定，点击色块选择目标':'移动指针查看像素，点击选取区域';
+}
+function zoom(x){
+ scale=x;$('stage').classList.toggle('zoom',x>0);$('stage').classList.toggle('twice',x===2);
+ for(const [i,b]of Array.from($('scales').children).entries())b.setAttribute('aria-pressed',String(i===x));
+ $('stage').scrollTop=0;$('stage').scrollLeft=0;
+}
+function updateOp(){
+ const key=$('op').value;
+ $('color').hidden=key!=='tint';$('code').hidden=!['roughness','ao'].includes(key);
+ const bits=key==='ao'?active.meta.ao_bits||8:8;
+ $('code').max=2**bits-1;$('code').value=bits===8?190:49152;
+}
+function options(select,items){
+ select.replaceChildren();
+ for(const [id,value] of items)select.add(new Option(value,id));
+}
+function facts(meta,rev,digest){
+ const k=meta.labels.length;
+ $('facts').replaceChildren();
+ for(const [term,value]of [['解析状态','完整校验通过'],['分辨率',meta.width+' × '+meta.height],['文件体积',meta.bytes.toLocaleString('en-US')+' B'],['区域',k?k+' 个可编辑':'全图锁定'],['编辑次数',(active.legacy?.steps||active.groups||[]).length]]){
+  const a=document.createElement('dt'),b=document.createElement('dd');
+  a.textContent=term;b.textContent=value;$('facts').append(a,b);
+ }
+ $('hashes').textContent='编辑版本\n'+rev+'\n\n基础标识\n'+active.base+'\n\n像素 SHA-256\n'+digest+'\n\n选区 SHA-256\n'+(meta.mask_sha256||'—');
+ $('undo').disabled=!(active.legacy?.steps||active.groups||[]).length;
+}
+async function refresh(d,reset=false){
+ const rev=await revision(d),digest=await hash(d.raw);
+ active=d;planes=channels(d);
+ const m=d.meta,names=Object.keys(planes);
+ if(reset){
+  canvas.width=m.width;canvas.height=m.height;
+  $('kind').textContent='AI2D '+m.version+'   /   '+m.profile;
+  $('tabs').replaceChildren();
+  const modes=planes.normal_gl?['light',...names]:names;
+  for(const key of modes){
+   const b=document.createElement('button');b.textContent=titles[key];b.dataset.name=key;
+   b.onclick=()=>{channel=key;render();};$('tabs').append(b);
+  }
+  options($('channel'),names.map(n=>[n,titles[n]+' · '+planes[n].bits+' 位']));
+  options($('target'),m.labels.map((s,i)=>[i+1,(i+1)+'  '+s]));
+  options($('op'),allowed(d).map(k=>[k,verbs[k]]));
+  $('controls').hidden=!m.labels.length;$('locked').hidden=!!m.labels.length;
+  $('history').textContent=d.legacy?'保存副本':'保存记录';
+  $('hint').textContent=d.legacy?'旧版编辑保存在新的 .ai2d 副本。':'编辑记录单独保存为 JSON，不改动基础文件。';
+  $('material-note').textContent=planes.albedo?'GGX · 正 Y 法线 · 非金属表面':'本文件只含物理通道，预览使用中性灰底。';
+  channel=modes[0];zoom(0);updateOp();
+ }
+ facts(m,rev,digest);render();
+}
+function note(s,error=false){$('info').textContent=s;$('info').classList.toggle('err',error);}
+async function run(fn){
+ if(pending)return;
+ pending=true;$('busy').hidden=false;
+ try{await fn();}
+ catch(e){note('操作未完成 · '+e.message,true);}
+ finally{pending=false;$('busy').hidden=true;}
+}
+function loadFile(file){
+ return run(async()=>{
+  need(file&&file.size<=LIMIT,'文件超过读取上限');
+  const t=performance.now(),data=new Uint8Array(await file.arrayBuffer());
+  const d=await open(data),elapsed=performance.now()-t;
+  await refresh(d,true);
+  $('name').textContent=file.name;
+  $('timing').textContent='读取与校验 '+elapsed.toFixed(1)+' ms';
+  note(d.meta.profile==='M5P3-4'?'物理四通道文件。底色由引用该文件的资产单独提供。':d.meta.version==='0.3'?'旧版兼容模式。'+d.meta.labels.join(' / '):'已校验全部数据块。点击画面可以选择可编辑区域。');
+ });
+}
+const sample=()=>loadFile(new File([Uint8Array.from(atob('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'),c=>c.charCodeAt(0))],'shapes.ai2d'));
+function download(bytes,name,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type}));a.download=name;
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadFile(f);};
+$('sample').onclick=sample;
+$('pick').onclick=()=>$('file').click();
+$('fit').onclick=()=>zoom(0);$('actual').onclick=()=>zoom(1);$('twice').onclick=()=>zoom(2);
+$('op').onchange=updateOp;
+$('sun').oninput=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(render);};
+$('amount').oninput=()=>$('percent').value=$('amount').value+'%';
+$('apply').onclick=()=>run(async()=>{
+ const op=$('op').value;
+ const value=op==='tint'?$('color').value.slice(1).toUpperCase():['ao','roughness'].includes(op)?$('code').valueAsNumber:null;
+ const p={revision:await revision(active),edits:[{id:Number($('target').value),op,value,amount:Number($('amount').value)}]};
+ const d=await applyPatch(active,p);
+ channel=['ao','roughness'].includes(op)?op:'albedo';
+ await refresh(d);
+ note('已修改 '+$('target').selectedOptions[0].text+'。可撤销或导出。');
+});
+$('undo').onclick=()=>run(async()=>{await refresh(undo(active));note('已撤销最近一次编辑。');});
+$('history').onclick=()=>run(async()=>{
+ const data=await saveEdits(active);
+ download(data,active.legacy?'edited.ai2d':'edits.json',active.legacy?'application/octet-stream':'application/json');
+});
+$('import').onclick=()=>$('edits').click();
+$('edits').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)run(async()=>{
+ need(f.size<=270000,'JSON 文件过大');
+ const p=parseEdits(await f.text());
+ const d=p.format?await restoreLog(active,p):await applyPatch(active,p);
+ await refresh(d);note('已载入编辑。');
+});};
+$('save').onclick=()=>run(async()=>{const k=$('channel').value;need(Object.hasOwn(planes,k),'请选择通道');download(await png(planes[k]),k+'.png','image/png');});
+function point(e){
+ if(!active)return;
+ const r=canvas.getBoundingClientRect(),w=canvas.width,h=canvas.height;
+ const ratio=Math.min(r.width/w,r.height/h);
+ const x=Math.floor((e.clientX-r.left-(r.width-w*ratio)/2)/ratio),y=Math.floor((e.clientY-r.top-(r.height-h*ratio)/2)/ratio);
+ if(x<0||x>=w||y<0||y>=h)return;
+ const i=y*w+x,id=active.owner?.[i]||0;
+ const p=planes[channel],v=p?Array.from(p.data.subarray(i*p.components,(i+1)*p.components)):Array.from(ctx.getImageData(x,y,1,1).data).slice(0,3);
+ $('probe').value='('+x+', '+y+')  ·  '+v.join('  ')+'  ·  '+(id?active.meta.labels[id-1]:'锁定');
+ if(e.type==='click'&&id)$('target').value=String(id);
+}
+canvas.addEventListener('pointermove',point);canvas.addEventListener('click',point);
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)loadFile(f);});
+sample();
+
+
+})();</script>
+</body>
+</html>
+
