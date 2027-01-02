@@ -1,0 +1,11 @@
+*.mjs text eol=lf
+*.js text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+SPEC.md -text
+v0.3/SPEC.md -text
+*.png binary
+*.webp binary
+*.jpg binary

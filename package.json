@@ -1,13 +1,16 @@
 {
   "name": "@refmuse/ai2d",
-  "version": "0.4.0-preview.1",
+  "version": "0.4.0-preview.2",
   "private": false,
-  "description": "Settled multi-version reader, CLI, and specifications for RefMuse AI2D (v0.3 IANA & v0.4.0-preview).",
+  "description": "AI-Native 5-Channel Seamless PBR Material Format (.ai2d) — Open-Source Multi-Channel PNG Direct Writer (pack), 180-Byte Regional CAS Lock, Ed25519 AI Copyright Guard, and v0.3/v0.4 Reader.",
   "license": "MIT",
   "type": "module",
   "main": "./index.mjs",
   "bin": {
-    "ai2d": "./cli.mjs"
+    "ai2d": "bin/ai2d.mjs"
+  },
+  "scripts": {
+    "test": "node tests/check.mjs"
   },
   "exports": {
     ".": "./index.mjs"
@@ -15,7 +18,10 @@
   "files": [
     "index.mjs",
     "cli.mjs",
+    "bin/",
     "examples/",
+    "tests/",
+    "ai2d.py",
     "LICENSE",
     "README.md",
     "SPEC.md",
@@ -26,7 +32,7 @@
     "type": "git",
     "url": "https://github.com/RefMuse/ai2d.git"
   },
-  "homepage": "https://refmuse.com/spec/ai2d",
+  "homepage": "https://refmuse.com/materials",
   "publishConfig": {
     "access": "public",
     "tag": "preview"

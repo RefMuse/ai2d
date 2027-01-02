@@ -196,6 +196,31 @@ class Doc:
         return doc
 
 
+def inspect_v04_binary(raw):
+    import struct
+    need(len(raw)>=96 and raw[:8]==b'AI2D\x04\r\n\x1a','invalid v0.4 signature')
+    base_len,dir_end,w,h,ptype,n_blocks,k_labels=struct.unpack_from('<IIHHBBB',raw,8)
+    need(dir_end==96+48*n_blocks+64*k_labels and dir_end<=base_len<=len(raw),'invalid v0.4 directory')
+    need(hashlib.sha256(raw[:32]+raw[64:dir_end]).digest()==raw[32:64],'v0.4 directory hash mismatch')
+    blocks={}
+    for i in range(n_blocks):
+        off=96+i*48
+        tag=raw[off:off+4].decode('ascii','replace')
+        b_off,b_len,_=struct.unpack_from('<III',raw,off+4)
+        b_sha=raw[off+16:off+48]
+        b_slice=raw[b_off:b_off+b_len]
+        need(hashlib.sha256(b_slice).digest()==b_sha,f'v0.4 block {tag} hash mismatch')
+        blocks[tag]=b_slice
+    header=None
+    if 'ACGD' in blocks:
+        acgd=blocks['ACGD']
+        j_len=struct.unpack_from('<I',acgd,4)[0]
+        header=json.loads(acgd[8:8+j_len].decode('utf-8'))
+    rev=(len(raw)-base_len)//180
+    return dict(format='ai2d-v0.4.0-preview',size=[w,h],primary_type=ptype,blocks=list(blocks.keys()),
+                labels=k_labels,rev=rev,sha256=sha(raw),
+                ai_copyright_guard=header.get('ai_copyright_guard') if header else None)
+
 def main():
     cli=argparse.ArgumentParser()
     cli.add_argument('document')
@@ -205,7 +230,11 @@ def main():
     cli.add_argument('--out')
     cli.add_argument('--png')
     a=cli.parse_args()
-    doc=Doc.unpack(read(a.document))
+    raw=read(a.document)
+    if raw.startswith(b'AI2D\x04\r\n\x1a') and not a.patch and not a.undo and not a.out and not a.png:
+        print(json.dumps(inspect_v04_binary(raw),ensure_ascii=False,indent=2))
+        return
+    doc=Doc.unpack(raw)
     if a.patch:doc.execute(json.loads(read(a.patch,16384),object_pairs_hook=_strict))
     if a.undo:doc.undo()
     if a.out:
