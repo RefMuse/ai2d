@@ -1,0 +1,34 @@
+{
+  "name": "@refmuse/ai2d",
+  "version": "0.4.0-preview.1",
+  "private": false,
+  "description": "Settled multi-version reader, CLI, and specifications for RefMuse AI2D (v0.3 IANA & v0.4.0-preview).",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.mjs",
+  "bin": {
+    "ai2d": "./cli.mjs"
+  },
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "cli.mjs",
+    "examples/",
+    "LICENSE",
+    "README.md",
+    "SPEC.md",
+    "v0.3/",
+    "v0.4/"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RefMuse/ai2d.git"
+  },
+  "homepage": "https://refmuse.com/spec/ai2d",
+  "publishConfig": {
+    "access": "public",
+    "tag": "preview"
+  }
+}
